@@ -1,48 +1,44 @@
 package upca.example.mealapp.data.repository
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import upca.example.mealapp.data.model.Meal
 import upca.example.mealapp.data.model.MealDetail
 import upca.example.mealapp.data.remote.MealApi
 
 class MealRepository {
 
-    fun getMealsByCategory(
-        category: String,
-        onSuccess : (List<Meal>) -> Unit,
-        onError : (String) -> Unit
-    ) {
+    fun getMealsByCategory(category: String) : Flow<ResultWrapper<List<Meal>>> = flow {
 
-        MealApi.getMealsByCategory(
-            category = category,
-            onSuccess = { meals ->
-                val sortedMeals = meals.sortedBy { meal -> meal.name }
-                onSuccess(sortedMeals)
-            },
-            onError = onError)
+        try {
+            emit(ResultWrapper.Loading())
+            val meals = MealApi.getMealsByCategory(category).sortedBy { it.name }
+            emit(ResultWrapper.Success<List<Meal>>(meals))
+        } catch (e : Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load meals"))
+        }
     }
 
 
-    fun getMealById(
-        id: String,
-        onSuccess: (MealDetail) -> Unit,
-        onError: (String) -> Unit
-    ) {
+    fun getMealById(id: String) : Flow<ResultWrapper<MealDetail>> = flow {
 
-        MealApi.getMealById(
-            id = id,
-            onSuccess = onSuccess,
-            onError = onError
-        )
+        try {
+            emit(ResultWrapper.Loading())
+            val mealDetail = MealApi.getMealById(id)
+            emit(ResultWrapper.Success<MealDetail>(mealDetail))
+        } catch (e : Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load meal detail"))
+        }
     }
 
-    fun getRandomMeal(
-        onSuccess: (MealDetail) -> Unit,
-        onError: (String) -> Unit
-    ) {
+    fun getRandomMeal() : Flow<ResultWrapper<MealDetail>> = flow {
 
-        MealApi.getRandomMeal(
-            onSuccess = onSuccess,
-            onError = onError
-        )
+        try {
+            emit(ResultWrapper.Loading())
+            val mealDetail = MealApi.getRandomMeal()
+            emit(ResultWrapper.Success<MealDetail>(mealDetail))
+        } catch (e : Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load surprise meal"))
+        }
     }
 }

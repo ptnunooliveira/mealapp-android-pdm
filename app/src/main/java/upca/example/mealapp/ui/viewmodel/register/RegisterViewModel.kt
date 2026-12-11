@@ -1,10 +1,14 @@
 package upca.example.mealapp.ui.viewmodel.register
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import upca.example.mealapp.data.repository.AuthRepository
+import upca.example.mealapp.data.repository.ResultWrapper
 
 class RegisterViewModel : ViewModel() {
 
@@ -38,55 +42,38 @@ class RegisterViewModel : ViewModel() {
         )
     }
 
-    fun register(
-        onSuccess: () -> Unit
-    ) {
+    fun register() {
 
-        if(_uiState.value.name.isBlank()) {
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                error = "Name is required"
-            )
+        val state = _uiState.value
+
+        if (state.email.isBlank() || state.password.isBlank() || state.name.isBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Please fill in all fields")
             return
         }
 
-        if(_uiState.value.email.isBlank()) {
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                error = "Email is required"
-            )
-            return
-        }
-
-        if(_uiState.value.password.isBlank()) {
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                error = "Password is required"
-            )
-            return
-        }
-
-        _uiState.value = _uiState.value.copy(
-            isLoading = true,
-            error = null
-        )
-
-        repository.register(
-            name = _uiState.value.name,
-            email = _uiState.value.email,
-            password = _uiState.value.password,
-            onSuccess = { _ ->
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false
-                )
-                onSuccess()
-            },
-            onError = { message ->
-                _uiState.value = _uiState.value.copy(
-                    error = message,
-                    isLoading = false
-                )
-            }
-        )
+        repository.register(state.name, state.email, state.password)
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = true,
+                            error = null
+                        )
+                    }
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            isRegistered = true,
+                            error = null
+                        )
+                    }
+                    is ResultWrapper.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = result.message
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
     }
 }

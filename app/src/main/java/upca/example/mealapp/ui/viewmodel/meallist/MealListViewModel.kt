@@ -1,10 +1,14 @@
 package upca.example.mealapp.ui.viewmodel.meallist
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import upca.example.mealapp.data.repository.MealRepository
+import upca.example.mealapp.data.repository.ResultWrapper
 
 class MealListViewModel : ViewModel() {
 
@@ -14,27 +18,30 @@ class MealListViewModel : ViewModel() {
 
     fun fetchMeals(category: String) {
 
-        _uiState.value = _uiState.value.copy(
-            isLoading = true,
-            error = null
-        )
-
-        repository.getMealsByCategory(
-            category = category,
-            onSuccess = { meals ->
-                _uiState.value = _uiState.value.copy(
-                    mealList = meals,
-                    isLoading = false,
-                    error = null
-                )
-            },
-            onError = { message ->
-                _uiState.value = _uiState.value.copy(
-                    mealList = emptyList(),
-                    isLoading = false,
-                    error = message
-                )
+        repository.getMealsByCategory(category)
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = true,
+                            error = null
+                        )
+                    }
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            mealList = result.data ?: emptyList(),
+                            error = null
+                        )
+                    }
+                    is ResultWrapper.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = result.message
+                        )
+                    }
+                }
             }
-        )
+            .launchIn(viewModelScope)
     }
 }

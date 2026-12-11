@@ -1,11 +1,14 @@
 package upca.example.mealapp.data.repository
 
-import android.content.ContentValues.TAG
-import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.toObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.tasks.await
 import upca.example.mealapp.data.model.User
 
 
@@ -18,58 +21,69 @@ class AuthRepository {
     fun register(
         name: String,
         email: String,
-        password: String,
-        onSuccess: (User) -> Unit,
-        onError: (String) -> Unit
-    ) {
+        password: String
+    ): Flow<ResultWrapper<User>> = flow {
 
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    Log.d(TAG, "createUserWithEmail:success")
+        try {
+            emit(ResultWrapper.Loading())
 
-                    val id = auth.currentUser?.uid
+            val authResult = auth.createUserWithEmailAndPassword(email, password).await()
+            val uid = authResult.user?.uid ?: throw IllegalStateException("User not created")
 
-                    if (id == null) {
-                        onError("Could not get user id")
-                    } else {
-                        val userDoc = User(
-                            id = id,
-                            name = name,
-                            email = email
-                        )
+            val user = User(id = uid, name = name, email = email)
 
-                        db.collection("users")
-                            .document(id)
-                            .set(userDoc)
+            db.collection("users")
+                .document(uid)
+                .set(user)
+                .await()
 
-                        onSuccess(userDoc)
-                    }
-                } else {
-                    Log.w(TAG, "createUserWithEmail:failure", task.exception)
-                    onError(task.exception?.message ?: "Registration failed")
-                }
-            }
-    }
+            emit(ResultWrapper.Success(user))
+        } catch (e : Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not create account"))
+        }
+    }.flowOn(Dispatchers.IO)
 
 
     fun login(
         email: String,
-        password: String,
-        onSuccess: (User) -> Unit,
-        onError: (String) -> Unit
-    ) {
+        password: String
+    ): Flow<ResultWrapper<User>> = flow {
 
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    Log.d(TAG, "signInWithEmailAndPassword:success")
-                    getCurrentUser(onSuccess, onError)
-                } else {
-                    Log.w(TAG, "signInWithEmailAndPassword:failure", task.exception)
-                    onError(task.exception?.message ?: "Login failed")
-                }
-            }
+        try {
+            emit(ResultWrapper.Loading())
+
+            val authResult = auth.signInWithEmailAndPassword(email, password).await()
+            val uid = authResult.user?.uid ?: throw IllegalStateException("User not found")
+
+            val user = fetchUser(uid)
+            emit(ResultWrapper.Success(user))
+        } catch (e: Exception) {
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not login"))
+        }
+    }.flowOn(Dispatchers.IO)
+
+
+    fun getCurrentUser() : Flow<ResultWrapper<User>> = flow {
+
+        try {
+            emit(ResultWrapper.Loading())
+
+            val uid = auth.currentUser?.uid ?: throw IllegalStateException("User not found")
+            val user = fetchUser(uid)
+
+            emit(ResultWrapper.Success(user))
+        } catch (e : Exception){
+            emit(ResultWrapper.Error(e.localizedMessage ?: "Could not get user"))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    private suspend fun fetchUser(uid: String): User {
+        val document = db.collection("users")
+            .document(uid)
+            .get()
+            .await()
+
+        return document.toObject<User>() ?: throw NoSuchElementException("User profile not found")
     }
 
 
@@ -80,33 +94,5 @@ class AuthRepository {
 
     fun logout() {
         auth.signOut()
-    }
-
-
-    fun getCurrentUser(
-        onSuccess: (User) -> Unit,
-        onError: (String) -> Unit,
-    ) {
-
-        val id = auth.currentUser?.uid
-
-        if (id == null) {
-            onError("Could not find the user")
-        } else {
-            db.collection("users")
-                .document(id)
-                .get()
-                .addOnSuccessListener { document ->
-                    val user = document.toObject<User>()
-                    if (user == null) {
-                        onError("Could not get user details")
-                    } else {
-                        onSuccess(user)
-                    }
-                }
-                .addOnFailureListener { e ->
-                    onError(e.message ?: "Could not load user")
-                }
-        }
     }
 }

@@ -1,75 +1,92 @@
 package upca.example.mealapp.ui.viewmodel.mealdetail
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import upca.example.mealapp.data.model.Meal
 import upca.example.mealapp.data.repository.FavoritesRepository
 import upca.example.mealapp.data.repository.MealRepository
+import upca.example.mealapp.data.repository.ResultWrapper
 
-class MealDetailViewModel: ViewModel() {
+class MealDetailViewModel : ViewModel() {
 
     private val repository = MealRepository()
     private val favoritesRepository = FavoritesRepository()
     private val _uiState = MutableStateFlow(MealDetailViewState())
-    val uiState : StateFlow<MealDetailViewState> = _uiState.asStateFlow()
+    val uiState: StateFlow<MealDetailViewState> = _uiState.asStateFlow()
 
     fun fetchMeal(id: String) {
 
-        _uiState.value = _uiState.value.copy(
-            meal = null,
-            isFavorite = false,
-            isLoading = true,
-            error = null
-        )
+        repository.getMealById(id)
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = true,
+                            meal = null,
+                            isFavorite = false,
+                            error = null
+                        )
+                    }
 
-        repository.getMealById(
-            id = id,
-            onSuccess = { mealDetail ->
-                _uiState.value = _uiState.value.copy(
-                    meal = mealDetail,
-                    isLoading = false,
-                    error = null
-                )
-                checkFavorite(mealDetail.id)
-            },
-            onError = { message ->
-                _uiState.value = _uiState.value.copy(
-                    meal = null,
-                    isLoading = false,
-                    error = message
-                )
-            }
-        )
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            meal = result.data,
+                            error = null
+                        )
+                        result.data?.let { mealDetail ->
+                            checkFavorite(mealDetail.id)
+                        }
+                    }
+
+                    is ResultWrapper.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = result.message
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
     }
 
     fun fetchRandomMeal() {
 
-        _uiState.value = _uiState.value.copy(
-            meal = null,
-            isFavorite = false,
-            isLoading = true,
-            error = null
-        )
+        repository.getRandomMeal()
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = true,
+                            meal = null,
+                            isFavorite = false,
+                            error = null
+                        )
+                    }
 
-        repository.getRandomMeal(
-            onSuccess = { mealDetail ->
-                _uiState.value = _uiState.value.copy(
-                    meal = mealDetail,
-                    isLoading = false,
-                    error = null
-                )
-                checkFavorite(mealDetail.id)
-            },
-            onError = { message ->
-                _uiState.value = _uiState.value.copy(
-                    meal = null,
-                    isLoading = false,
-                    error = message
-                )
-            }
-        )
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            meal = result.data,
+                            error = null
+                        )
+                        result.data?.let { mealDetail ->
+                            checkFavorite(mealDetail.id)
+                        }
+                    }
+
+                    is ResultWrapper.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = result.message
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
     }
 
 
@@ -77,50 +94,53 @@ class MealDetailViewModel: ViewModel() {
         idMeal: String
     ) {
 
-        favoritesRepository.isFavorite(
-            idMeal = idMeal,
-            onResult = { result ->
-                _uiState.value = _uiState.value.copy(
-                    isFavorite = result,
-                )
-            },
-            onError = {}
-        )
+        favoritesRepository.isFavorite(idMeal)
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> Unit
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isFavorite = result.data ?: false,
+                        )
+                    }
+                    is ResultWrapper.Error -> Unit
+                }
+            }.launchIn(viewModelScope)
     }
 
 
     fun toggleFavorite() {
         val meal = _uiState.value.meal
-        if (meal == null) return
+        if(meal == null) return
 
-        if(_uiState.value.isFavorite) {
-            favoritesRepository.removeFavorite(
-                idMeal = meal.id,
-                onSuccess = {
-                    _uiState.value = _uiState.value.copy(
-                        isFavorite = false
-                    )
-                },
-                onError = {}
-            )
+        val wasFavorite = _uiState.value.isFavorite
+
+        val action = if (wasFavorite) {
+            favoritesRepository.removeFavorite(meal.id)
         } else {
-
-            val favorite = Meal(
-                id = meal.id,
-                name = meal.name,
-                thumb = meal.thumb,
-                country = meal.country
-            )
-
             favoritesRepository.addFavorite(
-                meal = favorite,
-                onSuccess = {
-                    _uiState.value = _uiState.value.copy(
-                        isFavorite = true
-                    )
-                },
-                onError = {}
+                Meal(
+                    id = meal.id,
+                    name = meal.name,
+                    thumb = meal.thumb,
+                    country = meal.country
+                )
             )
         }
+
+        action
+            .onEach { result ->
+                when (result) {
+                    is ResultWrapper.Loading -> Unit
+                    is ResultWrapper.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isFavorite = !wasFavorite
+                        )
+                    }
+
+                    is ResultWrapper.Error -> Unit
+                }
+            }
+            .launchIn(viewModelScope)
     }
 }

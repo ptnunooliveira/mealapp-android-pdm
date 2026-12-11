@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -110,6 +111,12 @@ fun LoginScreen(
 
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(uiState.isLoggedIn) {
+        if(uiState.isLoggedIn) {
+            onLoginSuccess()
+        }
+    }
+
     LoginContent(
         uiState = uiState,
         onEmailChange = { email ->
@@ -119,7 +126,7 @@ fun LoginScreen(
             viewModel.updatePassword(password)
         },
         onLoginClick = {
-            viewModel.login(onLoginSuccess)
+            viewModel.login()
         },
         onRegisterClick = onRegisterClick,
         modifier = modifier

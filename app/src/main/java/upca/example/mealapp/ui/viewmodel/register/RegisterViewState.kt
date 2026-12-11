@@ -5,5 +5,6 @@ data class RegisterViewState(
     val password : String = "",
     val name : String = "",
     val isLoading : Boolean = false,
+    val isRegistered : Boolean = false,
     val error : String? = null
 )

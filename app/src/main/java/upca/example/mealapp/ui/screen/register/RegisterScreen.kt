@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -122,6 +123,12 @@ fun RegisterScreen(
 
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(uiState.isRegistered) {
+        if(uiState.isRegistered) {
+            onRegisterSuccess()
+        }
+    }
+
     RegisterContent(
         uiState = uiState,
         onNameChange = { name ->
@@ -134,7 +141,7 @@ fun RegisterScreen(
             viewModel.updatePassword(password)
         },
         onRegisterClick = {
-            viewModel.register(onRegisterSuccess)
+            viewModel.register()
         },
         onLoginClick = onLoginClick,
         modifier = modifier
