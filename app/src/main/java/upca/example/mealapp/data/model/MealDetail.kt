@@ -3,7 +3,7 @@ package upca.example.mealapp.data.model
 import org.json.JSONObject
 import upca.example.mealapp.utils.optStringOrNull
 
-data class MealDetail(
+data class MealDetail (
     val id : String,
     val name : String?,
     val category : String?,

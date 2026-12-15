@@ -5,14 +5,17 @@ import kotlinx.coroutines.flow.flow
 import upca.example.mealapp.data.model.Meal
 import upca.example.mealapp.data.model.MealDetail
 import upca.example.mealapp.data.remote.MealApi
+import javax.inject.Inject
 
-class MealRepository {
+class MealRepository @Inject constructor(
+    private val api : MealApi
+){
 
     fun getMealsByCategory(category: String) : Flow<ResultWrapper<List<Meal>>> = flow {
 
         try {
             emit(ResultWrapper.Loading())
-            val meals = MealApi.getMealsByCategory(category).sortedBy { it.name }
+            val meals = api.getMealsByCategory(category).sortedBy { it.name }
             emit(ResultWrapper.Success<List<Meal>>(meals))
         } catch (e : Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load meals"))
@@ -24,7 +27,7 @@ class MealRepository {
 
         try {
             emit(ResultWrapper.Loading())
-            val mealDetail = MealApi.getMealById(id)
+            val mealDetail = api.getMealById(id)
             emit(ResultWrapper.Success<MealDetail>(mealDetail))
         } catch (e : Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load meal detail"))
@@ -35,7 +38,7 @@ class MealRepository {
 
         try {
             emit(ResultWrapper.Loading())
-            val mealDetail = MealApi.getRandomMeal()
+            val mealDetail = api.getRandomMeal()
             emit(ResultWrapper.Success<MealDetail>(mealDetail))
         } catch (e : Exception) {
             emit(ResultWrapper.Error(e.localizedMessage ?: "Could not load surprise meal"))

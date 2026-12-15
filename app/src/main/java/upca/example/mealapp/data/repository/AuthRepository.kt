@@ -1,7 +1,9 @@
 package upca.example.mealapp.data.repository
 
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.toObject
 import kotlinx.coroutines.Dispatchers
@@ -9,14 +11,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.tasks.await
+import upca.example.mealapp.data.model.MealDao
 import upca.example.mealapp.data.model.User
+import javax.inject.Inject
 
 
-class AuthRepository {
-
-    private val auth = Firebase.auth
-    private val db = Firebase.firestore
-
+class AuthRepository @Inject constructor(
+    private val db : FirebaseFirestore,
+    private val auth : FirebaseAuth,
+    private val mealDao : MealDao
+){
 
     fun register(
         name: String,
@@ -92,7 +96,8 @@ class AuthRepository {
     }
 
 
-    fun logout() {
+    suspend fun logout() {
         auth.signOut()
+        mealDao.deleteAll()
     }
 }

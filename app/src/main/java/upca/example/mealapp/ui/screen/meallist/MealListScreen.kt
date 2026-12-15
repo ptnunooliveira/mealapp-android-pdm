@@ -15,7 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import upca.example.mealapp.data.model.Meal
 import upca.example.mealapp.ui.theme.MealAppTheme
 import upca.example.mealapp.ui.viewmodel.meallist.MealListViewModel
@@ -27,7 +27,7 @@ fun MealListScreen(
     category: String,
     onMealClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MealListViewModel = viewModel()
+    viewModel: MealListViewModel = hiltViewModel()
 ) {
 
     val uiState by viewModel.uiState.collectAsState()

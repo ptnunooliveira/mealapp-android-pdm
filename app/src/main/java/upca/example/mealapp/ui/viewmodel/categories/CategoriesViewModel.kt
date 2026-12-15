@@ -2,6 +2,7 @@ package upca.example.mealapp.ui.viewmodel.categories
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,10 +10,13 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.mealapp.data.repository.CategoriesRepository
 import upca.example.mealapp.data.repository.ResultWrapper
+import javax.inject.Inject
 
-class CategoriesViewModel : ViewModel() {
+@HiltViewModel
+class CategoriesViewModel @Inject constructor(
+    private val repository: CategoriesRepository
+) : ViewModel() {
 
-    private val repository = CategoriesRepository()
     private val _uiState = MutableStateFlow(CategoriesViewState())
     val uiState: StateFlow<CategoriesViewState> = _uiState.asStateFlow()
 

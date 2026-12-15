@@ -9,20 +9,30 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import upca.example.mealapp.data.repository.AuthRepository
 import upca.example.mealapp.ui.components.MyBottomBar
 import upca.example.mealapp.ui.components.MyTopBar
 import upca.example.mealapp.ui.navigation.AppNavigation
 import upca.example.mealapp.ui.navigation.Routes
 import upca.example.mealapp.ui.theme.MealAppTheme
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var authRepository: AuthRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+
             val navController = rememberNavController()
             val currentEntry by navController.currentBackStackEntryAsState()
             val currentRoute = currentEntry?.destination?.route
@@ -39,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 else -> currentRoute
             }
             val startDestination = remember {
-                if(AuthRepository().isLoggedIn()) Routes.HOME else Routes.LOGIN
+                if(authRepository.isLoggedIn()) Routes.HOME else Routes.LOGIN
             }
 
             MealAppTheme {
@@ -51,9 +61,11 @@ class MainActivity : ComponentActivity() {
                                 canNavigateBack = canNavigateBack,
                                 onBackClick = { navController.popBackStack() },
                                 onLogOutClick = {
-                                    AuthRepository().logout()
-                                    navController.navigate(Routes.LOGIN) {
-                                        popUpTo(navController.graph.id) { inclusive = true }
+                                    lifecycleScope.launch {
+                                        authRepository.logout()
+                                        navController.navigate(Routes.LOGIN) {
+                                            popUpTo(navController.graph.id) { inclusive = true }
+                                        }
                                     }
                                 }
                             )

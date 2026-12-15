@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import upca.example.mealapp.data.model.Ingredient
 import upca.example.mealapp.data.model.MealDetail
 import upca.example.mealapp.ui.screen.mealdetail.MealDetailContent
@@ -58,7 +58,7 @@ fun SurpriseContent(
 @Composable
 fun SurpriseScreen(
     modifier: Modifier = Modifier,
-    viewModel: MealDetailViewModel = viewModel()
+    viewModel: MealDetailViewModel = hiltViewModel()
 ) {
 
     val uiState by viewModel.uiState.collectAsState()

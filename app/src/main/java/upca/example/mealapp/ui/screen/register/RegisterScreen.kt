@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import upca.example.mealapp.ui.theme.MealAppTheme
 import upca.example.mealapp.ui.viewmodel.register.RegisterViewModel
 import upca.example.mealapp.ui.viewmodel.register.RegisterViewState
@@ -118,7 +118,7 @@ fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RegisterViewModel = viewModel()
+    viewModel: RegisterViewModel = hiltViewModel()
 ) {
 
     val uiState by viewModel.uiState.collectAsState()

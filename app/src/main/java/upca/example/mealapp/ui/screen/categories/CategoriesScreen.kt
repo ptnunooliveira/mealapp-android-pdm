@@ -16,7 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import upca.example.mealapp.data.model.Category
 import upca.example.mealapp.ui.theme.MealAppTheme
 import upca.example.mealapp.ui.viewmodel.categories.CategoriesViewModel
@@ -70,7 +70,7 @@ fun CategoriesListContent(
 fun CategoriesListScreen(
     onCategoryClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CategoriesViewModel = viewModel()
+    viewModel: CategoriesViewModel = hiltViewModel()
 ) {
 
     val uiState by viewModel.uiState.collectAsState()

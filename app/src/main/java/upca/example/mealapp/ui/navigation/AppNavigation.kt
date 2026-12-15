@@ -62,7 +62,7 @@ fun AppNavigation(
 
         composable(Routes.HOME) {
             HomeScreen(onMealClick = { mealDetail ->
-                navController.navigate(Routes.DETAIL)
+                navController.navigate(Routes.detail(mealDetail))
             })
         }
 

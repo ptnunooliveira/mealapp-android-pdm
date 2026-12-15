@@ -2,6 +2,7 @@ package upca.example.mealapp.ui.viewmodel.register
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,10 +10,13 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import upca.example.mealapp.data.repository.AuthRepository
 import upca.example.mealapp.data.repository.ResultWrapper
+import javax.inject.Inject
 
-class RegisterViewModel : ViewModel() {
+@HiltViewModel
+class RegisterViewModel @Inject constructor(
+    private val repository : AuthRepository
+) : ViewModel() {
 
-    private val repository = AuthRepository()
     private val _uiState = MutableStateFlow(RegisterViewState())
     val uiState : StateFlow<RegisterViewState> = _uiState.asStateFlow()
 

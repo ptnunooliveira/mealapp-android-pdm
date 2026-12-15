@@ -2,6 +2,7 @@ package upca.example.mealapp.ui.viewmodel.mealdetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,11 +12,14 @@ import upca.example.mealapp.data.model.Meal
 import upca.example.mealapp.data.repository.FavoritesRepository
 import upca.example.mealapp.data.repository.MealRepository
 import upca.example.mealapp.data.repository.ResultWrapper
+import javax.inject.Inject
 
-class MealDetailViewModel : ViewModel() {
+@HiltViewModel
+class MealDetailViewModel @Inject constructor(
+    private val repository : MealRepository,
+    private val favoritesRepository : FavoritesRepository
+) : ViewModel() {
 
-    private val repository = MealRepository()
-    private val favoritesRepository = FavoritesRepository()
     private val _uiState = MutableStateFlow(MealDetailViewState())
     val uiState: StateFlow<MealDetailViewState> = _uiState.asStateFlow()
 
